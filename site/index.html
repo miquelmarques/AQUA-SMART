@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AQUA-SMART · Dashboard de sensors i connexions</title>
+  <meta name="description" content="Prototip web d'AQUA-SMART: gestió intel·ligent de l'aigua de reg amb sensors IoT, regles automàtiques i càmeres.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b2a24'/%3E%3Cpath d='M16 6c4 5 7 9 7 13a7 7 0 0 1-14 0c0-4 3-8 7-13z' fill='%2334d399'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="logo" href="#dashboard"><b>AQUA-SMART</b><span>Gestió intel·ligent de l'aigua</span></a>
+      <nav class="nav" id="nav">
+        <a href="#dashboard">Dashboard</a>
+        <a href="#sensors">Sensors</a>
+        <a href="#connexions">Connexions</a>
+        <a href="#alertes">Alertes <span class="count" id="navCount">3</span></a>
+        <a href="#historic">Històrics</a>
+        <a href="#regles">Regles de reg</a>
+        <a href="#cameres">Càmeres</a>
+        <a href="#usuaris">Usuaris</a>
+      </nav>
+      <div class="me">
+        <div class="avatar">MM</div>
+        <div><b>Miquel Marquès</b><span>Administrador</span></div>
+      </div>
+    </aside>
+
+    <main class="content" id="content">
+      <!-- Les pàgines es generen des de js/app.js -->
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
