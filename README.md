@@ -10,8 +10,8 @@ Reprodueix en HTML, CSS i JavaScript les 8 pantalles del prototip de Figma *AQUA
 | Pantalla | Què mostra | Històries d'usuari |
 |---|---|---|
 | Dashboard | KPIs, recorregut de les dades, targetes de sensors, connexions i alertes recents | HU07 |
-| Sensors | Mapa de la xarxa, detall del sensor i taula filtrable | HU01, HU07 |
-| Connexions | Estat d'AWS, servidor central, latència i mapa de connexions | HU02, HU04 |
+| Sensors | Mapa de la xarxa, detall del sensor i taula filtrable | HU07 |
+| Connexions | Mapa de la xarxa, configuració LoRaWAN, nodes enllaçats, registre de sensors i còpies de seguretat | HU01, HU02, HU04, HU05 |
 | Alertes | Alertes de sensors i de xarxa, filtres i reconeixement | HU04, HU12 |
 | Històric | Logs filtrables per dispositiu i nivell, exportació CSV/JSON | HU04, HU08 |
 | Regles de reg | Regles SI/LLAVORS, editor i control manual dels actuadors | HU09, HU13 |
@@ -26,6 +26,7 @@ Reprodueix en HTML, CSS i JavaScript les 8 pantalles del prototip de Figma *AQUA
 - Activar/desactivar regles, editar-les i desar.
 - Obrir/tancar electrovàlvules i aturar la bomba (amb confirmació a l'obertura forçada).
 - Reconèixer alertes (s'actualitza el comptador del menú).
+- Registrar sensors (amb validació de codi duplicat), configurar el gateway LoRaWAN i llançar còpies de seguretat.
 - Exportar sensors, alertes i logs a CSV/JSON.
 - Responsive (menú plegable en mòbil).
 

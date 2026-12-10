@@ -235,29 +235,122 @@
     </div>`;
   };
 
-  pages.connexions = () => {
-    const s = DATA.sensors.find((x) => x.id === "S-06");
-    return `
-    <div class="header"><div><h1>Connexions</h1></div></div>
+  /* ---------- Connexions: LoRaWAN (HU02), registre de sensors (HU01) i còpies (HU05) ---------- */
+  const LORA = {
+    gateway: { nom: "Gateway principal", eui: "B827EBFFFE6C3A21", servidor: "eu1.cloud.thethings.network", pla: "EU868", canals: "8 + 1 (868,1–868,5 MHz)", sf: "SF7–SF12 (ADR activat)", estat: "Connectat" },
+    antenes: [
+      { nom: "Antena_01", nodes: 6, rssi: "−87 dBm", snr: "8,5 dB", estat: "ok", util: 18 },
+      { nom: "Antena_02", nodes: 5, rssi: "−92 dBm", snr: "6,9 dB", estat: "ok", util: 24 },
+      { nom: "Gateway passiu", nodes: 0, rssi: "—", snr: "—", estat: "sb", util: 0 }
+    ]
+  };
+  const devEUI = (i) => "70B3D57ED005" + (0xA10 + i * 7).toString(16).toUpperCase().padStart(4, "0");
+  DATA.sensors.forEach((s, i) => { s.eui = s.eui || devEUI(i); s.sf = s.sf || (s.estat === "off" ? "—" : ["SF7", "SF8", "SF9", "SF10"][i % 4]); });
+  const BACKUPS = [
+    { data: "10/12 03:00:12", tipus: "Programada", contingut: "Sèries temporals + relacional", mida: "1,84 GB", durada: "4 min 12 s", estat: "OK" },
+    { data: "09/12 03:00:09", tipus: "Programada", contingut: "Sèries temporals + relacional", mida: "1,82 GB", durada: "4 min 05 s", estat: "OK" },
+    { data: "08/12 17:41:30", tipus: "Manual", contingut: "Relacional (configuració)", mida: "96 MB", durada: "38 s", estat: "OK" },
+    { data: "08/12 03:00:11", tipus: "Programada", contingut: "Sèries temporals + relacional", mida: "1,79 GB", durada: "—", estat: "Error" },
+    { data: "07/12 03:00:08", tipus: "Programada", contingut: "Sèries temporals + relacional", mida: "1,78 GB", durada: "4 min 01 s", estat: "OK" }
+  ];
+  const BK = { hora: "03:00", desti: "Servidor secundari extern (SFTP) + Amazon S3", xifrat: true, comprimir: true, avis: true, retencio: "30 dies" };
+  const loraState = { tab: "Tots", q: "" };
+
+  function nodeTable() {
+    const q = loraState.q.toLowerCase();
+    const f = DATA.sensors.filter((s) => (loraState.tab === "Tots" || (loraState.tab === "Connectats" ? s.estat !== "off" : s.estat === "off") ) &&
+      (!q || (s.id + s.eui + s.nom + s.ubi).toLowerCase().includes(q)));
+    return `<div class="tbl-scroll"><div class="table">
+      <div class="tr th"><span style="width:150px">DEVEUI</span><span style="width:56px">ID</span><span class="flex">SENSOR</span><span style="width:96px">PARCEL·LA</span><span style="width:110px">ENLLAÇ</span><span style="width:76px">RSSI</span><span style="width:56px">SF</span><span style="width:84px">UPLINK</span><span style="width:110px">ESTAT</span></div>
+      ${f.map((s) => `<div class="tr ${s.nou ? "sel" : ""}"><span class="mono" style="width:150px">${s.eui}</span><span class="strong" style="width:56px">${s.id}</span><span class="flex">${s.nom}</span><span style="width:96px">${s.ubi}</span>
+        <span style="width:110px">${s.antena}</span><span style="width:76px">${s.com === "NB-IoT" ? "—" : s.senyal}</span><span style="width:56px">${s.sf}</span><span style="width:84px">${s.lectura}</span>
+        <span style="width:110px"><span class="pill sm ${s.estat === "off" ? "p-off" : s.nou ? "p-blue" : "p-ok"}">${s.estat === "off" ? "Sense senyal" : s.nou ? "Actiu · nou" : "Connectat"}</span></span></div>`).join("") || `<div class="tr">Cap node coincideix.</div>`}
+    </div></div>
+    <div class="pager"><span>Mostrant ${f.length} de ${DATA.sensors.length + 36} nodes enllaçats</span><div class="pages"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>4</button><button>›</button></div></div>`;
+  }
+  function backupTable() {
+    return `<div class="tbl-scroll"><div class="table">
+      <div class="tr th"><span style="width:136px">DATA I HORA</span><span style="width:90px">TIPUS</span><span class="flex">CONTINGUT</span><span style="width:76px">MIDA</span><span style="width:90px">DURADA</span><span style="width:70px">XIFRAT</span><span style="width:96px">ESTAT</span></div>
+      ${BACKUPS.map((b) => `<div class="tr ${b.estat === "Error" ? "hot" : ""}"><span class="mono" style="width:136px">${b.data}</span><span style="width:90px">${b.tipus}</span><span class="flex">${b.contingut}</span><span style="width:76px">${b.mida}</span><span style="width:90px">${b.durada}</span>
+        <span style="width:70px" class="c">${b.estat === "En curs" ? "…" : `<span class="yes"></span>`}</span>
+        <span style="width:96px"><span class="pill sm ${b.estat === "OK" ? "p-ok" : b.estat === "Error" ? "p-crit" : "p-blue"}">${b.estat === "OK" ? "Completada" : b.estat}</span></span></div>`).join("")}
+    </div></div>`;
+  }
+  function registerModal() {
+    const opts = (a) => a.map((x) => `<option>${x}</option>`).join("");
+    return `<div class="modal-bg" id="modal"><form class="modal card" id="regForm" autocomplete="off">
+      <div class="card-h"><div><h2>Registrar sensor</h2><p>Vincula un sensor físic a una parcel·la i a la xarxa LoRaWAN</p></div><button type="button" data-act="close-modal">${ICON_X}</button></div>
+      <div class="field"><label>Codi únic del sensor (DevEUI)</label><input class="input" id="rEui" placeholder="Ex.: 70B3D57ED0050B20" maxlength="16" required></div>
+      <div class="three" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Tipus de sensor</label><select class="input" id="rTipus">${opts(["Humitat del sòl", "pH aigua de reg", "Conductivitat elèctrica", "Turbidesa", "Temperatura aigua", "Temperatura ambient", "Pluviòmetre", "Càmera"])}</select></div>
+        <div class="field"><label>Parcel·la</label><select class="input" id="rParc">${opts(["Parcel·la 1", "Parcel·la 2", "Parcel·la 3", "Parcel·la 4", "Parcel·la 5", "Bassa 2", "Pou 1"])}</select></div>
+        <div class="field"><label>Enllaç</label><select class="input" id="rAnt">${opts(["Antena_01", "Antena_02", "NB-IoT (operador mòbil)"])}</select></div>
+        <div class="field"><label>Freqüència de lectura</label><select class="input" id="rFreq">${opts(["cada 1 min", "cada 2 min", "cada 5 min", "cada 15 min"])}</select></div>
+      </div>
+      <div class="field"><label>AppKey (clau de xifrat OTAA)</label><input class="input mono" id="rKey" placeholder="32 caràcters hexadecimals" maxlength="32"></div>
+      <div class="err" id="rErr"></div>
+      <div class="btns" style="justify-content:flex-end"><button type="button" class="btn" data-act="close-modal">Cancel·lar</button><button class="btn primary" type="submit">Registrar i activar</button></div>
+    </form></div>`;
+  }
+
+  pages.connexions = () => `
+    <div class="header"><div><h1>Connexions</h1><p>Xarxa LoRaWAN de camp, enllaç amb AWS, registre de sensors i còpies de seguretat</p></div>
+      <div class="actions"><button class="btn" data-act="backup-now">Fer còpia ara</button><button class="btn primary" data-act="register">+ Registrar sensor</button></div></div>
     <div class="kpis">
       <div class="kpi"><span class="l">Estat de AWS</span><span class="v">Connectat</span><span class="d">RDS <span class="c-ok">OK</span> | EC2 <span class="c-ok">OK</span></span></div>
-      ${kpi("Estat servidor central", "Connectat", "&nbsp;")}
+      ${kpi("Gateway LoRaWAN", LORA.gateway.estat, `${DATA.sensors.filter((s) => s.estat !== "off").length + 35} nodes enllaçats · ${LORA.gateway.pla}`, "c-ok")}
       ${kpi("Latència", "45ms", "Good", "c-ok")}
-      ${kpi("Firewalls", "3/4", "▲ 1 vs ahir", "c-warn")}
+      ${kpi("Darrera còpia", BACKUPS[0].estat === "En curs" ? "En curs…" : "avui 03:00", `Propera: demà ${BK.hora} · xifrada`, BACKUPS[0].estat === "Error" ? "c-crit" : "c-ok")}
     </div>
     <div class="row">
       <div class="card grow">
-        <div class="card-h"><div><h2>Mapa de la xarxa AWS y local</h2><p>Fes clic en un sensor per veure'n el detall</p></div>
-          <div class="legend">${[["OK", "#16a34a"], ["Avís", "#d97706"], ["Crític", "#dc2626"], ["Offline", "#94a3b8"], ["Antena", "#0b2a24"], ["Gateway", "#0e7c66"]].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")}</div></div>
+        <div class="card-h"><div><h2>Mapa de la xarxa AWS y local</h2><p>Estat de cada element de la xarxa OT, IT, DMZ i AWS</p></div>
+          <div class="legend">${[["Actiu", "#16a34a"], ["Passiu", "#f5c542"], ["Inactiu", "#dc2626"]].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")}</div></div>
         <a class="arch" href="img/mapa-connexions.png" target="_blank" rel="noopener" title="Obrir el mapa de connexions a mida completa"><img src="img/mapa-connexions.png" alt="Mapa de connexions: sensors, antenes, firewalls, servidor local, DMZ amb broker MQTT i AWS, amb l'estat de cada element"></a>
       </div>
-      <div class="card detail">${sensorDetail(s, "Estat de la xarxa", false).replace(badge("crit"), `<span class="badge good">Good</span>`)}</div>
+      <div class="card detail">
+        <div class="card-h"><div><h2>Configuració LoRaWAN</h2><p>Gateway i canals de recepció</p></div><span class="badge ok">${LORA.gateway.estat}</span></div>
+        <div class="field"><label>Gateway EUI</label><input class="input mono" id="gwEui" value="${LORA.gateway.eui}"></div>
+        <div class="field"><label>Servidor de xarxa (LNS)</label><input class="input" id="gwSrv" value="${LORA.gateway.servidor}"></div>
+        <div class="three" style="grid-template-columns:1fr 1fr">
+          <div class="field"><label>Pla de freqüències</label><select class="input" id="gwPla">${["EU868", "EU433"].map((x) => `<option ${x === LORA.gateway.pla ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+          <div class="field"><label>Factor de propagació</label><select class="input">${["SF7–SF12 (ADR activat)", "SF7 fix", "SF10 fix"].map((x) => `<option>${x}</option>`).join("")}</select></div>
+        </div>
+        <div class="field"><label>Canals de recepció</label><div class="input">${LORA.gateway.canals}</div></div>
+        <div class="field"><label>Clau d'API del gateway</label><input class="input" type="password" value="NNSXS.AQUASMART.DEMO" ></div>
+        <span class="group-label">Antenes i gateways</span>
+        ${LORA.antenes.map((a) => `<div class="conn-row" style="padding:10px 12px"><div class="conn-ico">${ICON_NET}</div><div class="info"><b>${a.nom}</b><span>${a.nodes} nodes · RSSI ${a.rssi} · SNR ${a.snr}</span></div>${badge(a.estat)}</div>`).join("")}
+        <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="test-gw">Validar connexió</button><button class="btn primary" data-act="save-gw">Desar configuració</button></div>
+      </div>
     </div>
     <div class="card">
-      <div class="card-h"><div><h2>Tots els sensors</h2><p>Fes clic en una fila per obrir-ne el detall</p></div>${seg(["Tots (48)", "Sòl", "Aigua", "Ambient", "Amb alerta"], 0)}</div>
-      ${sensorTable(DATA.sensors, "S-06")}
+      <div class="card-h"><div><h2>Nodes LoRaWAN enllaçats</h2><p>Sensors registrats i estat del seu enllaç amb les antenes</p></div>
+        <div class="actions">${search("Cerca per DevEUI, ID o nom…", "loraQ")}${seg(["Tots", "Connectats", "Sense senyal"], ["Tots", "Connectats", "Sense senyal"].indexOf(loraState.tab), 'data-seg="loraTab"')}</div></div>
+      <div id="nodeTable">${nodeTable()}</div>
+    </div>
+    <div class="row">
+      <div class="card edit">
+        <div class="card-h"><div><h2>Còpies de seguretat</h2><p>Base de dades de sèries temporals i relacional</p></div><span class="pill p-ok">Programada</span></div>
+        <div class="three" style="grid-template-columns:1fr 1fr">
+          <div class="field"><label>Freqüència</label><select class="input"><option>Diària</option><option>Cada 12 h</option><option>Setmanal</option></select></div>
+          <div class="field"><label>Hora (tasca cron)</label><input class="input" type="time" id="bkHora" value="${BK.hora}"></div>
+        </div>
+        <div class="field"><label>Destí</label><select class="input"><option>${BK.desti}</option><option>Només servidor secundari extern (SFTP)</option><option>Només Amazon S3</option></select></div>
+        <div class="field"><label>Retenció</label><select class="input"><option>${BK.retencio}</option><option>7 dies</option><option>90 dies</option></select></div>
+        <div class="checks">
+          <div class="opt ${BK.comprimir ? "on" : ""}" data-toggle><span class="cb"></span><span class="lbl">Comprimir (.tar.gz)</span></div>
+          <div class="opt ${BK.xifrat ? "on" : ""}" data-toggle><span class="cb"></span><span class="lbl">Xifrar amb AES-256</span></div>
+          <div class="opt ${BK.avis ? "on" : ""}" data-toggle><span class="cb"></span><span class="lbl">Enviar avís de confirmació als administradors</span></div>
+        </div>
+        <div class="input mono" style="font-size:12px;background:#f8faf9">0 ${BK.hora.split(":")[1] | 0} ${BK.hora.split(":")[0] | 0} * * /opt/aquasmart/backup.sh</div>
+        <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="backup-now">Fer còpia ara</button><button class="btn primary" data-act="save-backup">Desar programació</button></div>
+      </div>
+      <div class="card grow">
+        <div class="card-h"><div><h2>Historial de còpies</h2><p>Últimes execucions de la tasca de còpia</p></div><span class="pill p-mint">${BACKUPS.length} còpies</span></div>
+        <div id="backupTable">${backupTable()}</div>
+        ${BACKUPS.some((b) => b.estat === "Error") ? `<div class="linked">La còpia del 08/12 va fallar (servidor secundari sense espai). La següent es va completar correctament.</div>` : ""}
+      </div>
     </div>`;
-  };
 
   function alertTable(rows) {
     const f = rows.filter((a) =>
@@ -490,7 +583,7 @@
     const actives = [...DATA.alertesSensors, ...DATA.alertesXarxa].filter((a) => a.estat === "Activa").length;
     $("#navCount").textContent = actives; $("#navCount").style.display = actives ? "" : "none";
     // restaura valors de cerca
-    [["sensorQ", "sensorQ"], ["alertQ", "alertQ"], ["logQ", "logQ"], ["userQ", "userQ"]].forEach(([id, k]) => { const el = $("#" + id); if (el) el.value = state[k]; });
+    [["loraQ", null], ["sensorQ", "sensorQ"], ["alertQ", "alertQ"], ["logQ", "logQ"], ["userQ", "userQ"]].forEach(([id, k]) => { const el = $("#" + id); if (el) el.value = k ? state[k] : loraState.q; });
     if (name !== current || !keepScroll) window.scrollTo(0, keepScroll ? y : 0);
     current = name;
     document.title = `AQUA-SMART · ${$("h1")?.textContent || "Dashboard"}`;
@@ -512,7 +605,8 @@
       if (key === "ruleTab") {
         const v = segBtn.dataset.v;
         $$(".rule").forEach((r) => { r.style.display = v === "Totes" || (v === "Actives") === (r.dataset.on === "true") ? "" : "none"; });
-      } else if (key) { state[key] = segBtn.dataset.v; rerender(); }
+      } else if (key === "loraTab") { loraState.tab = segBtn.dataset.v; $("#nodeTable").innerHTML = nodeTable(); }
+      else if (key) { state[key] = segBtn.dataset.v; rerender(); }
       return;
     }
     const goSensor = t.closest("[data-go-sensor]");
@@ -561,7 +655,18 @@
       "del-rule": () => toast("Per seguretat, eliminar regles està desactivat al prototip"),
       "simulate": () => toast("Simulació: 2 regles s'activarien amb les dades actuals (R-02, R-05)"),
       "new-rule": () => toast("Formulari de nova regla (pendent de dissenyar al Figma)"),
-      "register": () => toast("Formulari de registre de sensor (pendent de dissenyar al Figma)"),
+      "register": () => { document.body.insertAdjacentHTML("beforeend", registerModal()); $("#rEui").focus(); },
+      "close-modal": () => $("#modal")?.remove(),
+      "save-gw": () => { LORA.gateway.eui = $("#gwEui").value.trim() || LORA.gateway.eui; LORA.gateway.servidor = $("#gwSrv").value.trim() || LORA.gateway.servidor; LORA.gateway.pla = $("#gwPla").value; toast("Configuració LoRaWAN desada al gateway"); rerender(); },
+      "test-gw": () => toast(`Connexió validada amb ${LORA.gateway.servidor} · ${LORA.antenes.filter((a) => a.estat === "ok").length} antenes i nodes "Connectats"`),
+      "save-backup": () => { BK.hora = $("#bkHora").value || BK.hora; toast(`Còpia programada cada dia a les ${BK.hora}`); rerender(); },
+      "backup-now": () => {
+        if (BACKUPS[0].estat === "En curs") return toast("Ja hi ha una còpia en curs");
+        const d = new Date(), p = (n) => String(n).padStart(2, "0");
+        const b = { data: `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`, tipus: "Manual", contingut: "Sèries temporals + relacional", mida: "—", durada: "—", estat: "En curs" };
+        BACKUPS.unshift(b); toast("Còpia de seguretat iniciada…"); if (current === "connexions") rerender();
+        setTimeout(() => { b.estat = "OK"; b.mida = "1,85 GB"; b.durada = "3 s (demo)"; toast("Còpia completada i xifrada · avís de confirmació enviat"); if (current === "connexions") rerender(); }, 3000);
+      },
       "capture": () => toast(`Captura feta a ${state.camSel} · pujada a Amazon S3`),
       "download-img": () => toast("Descàrrega d'imatge (al prototip no hi ha imatges reals)"),
       "gallery": () => toast("Galeria completa (pendent de dissenyar al Figma)"),
@@ -579,9 +684,28 @@
     return false;
   }
 
+  // Registre de sensors (HU01)
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "regForm") return;
+    e.preventDefault();
+    const eui = $("#rEui").value.trim().toUpperCase(), err = $("#rErr");
+    if (!/^[0-9A-F]{16}$/.test(eui)) { err.textContent = "El codi ha de tenir 16 caràcters hexadecimals (0-9, A-F)."; return; }
+    if (DATA.sensors.some((s) => s.eui === eui)) { err.textContent = `Error de duplicitat: el codi ${eui} ja està registrat.`; return; }
+    const tipus = $("#rTipus").value, ubi = $("#rParc").value, ant = $("#rAnt").value;
+    const cat = /pH|Conductivitat|Turbidesa|aigua/.test(tipus) ? "Aigua" : /Humitat/.test(tipus) ? "Sòl" : "Ambient";
+    const id = "S-" + String(DATA.sensors.length + 1).padStart(2, "0");
+    const nb = ant.startsWith("NB");
+    DATA.sensors.push({ id, eui, nom: tipus, tipus: cat, ubi, valor: "—", unitat: "", bat: 100, senyal: nb ? "NB-IoT" : "−90 dBm", lectura: "ara", estat: "ok", com: nb ? "NB-IoT" : "LoRaWAN", antena: nb ? "Operador mòbil" : ant, model: "Pendent de primera trama", sf: nb ? "—" : "SF7", x: 470 + (DATA.sensors.length % 3) * 40, y: 60 + (DATA.sensors.length % 3) * 30, nou: true });
+    const a = LORA.antenes.find((x) => x.nom === ant); if (a) a.nodes++;
+    $("#modal").remove();
+    toast(`${id} registrat amb estat "Actiu" a ${ubi}. Acceptant trames…`);
+    loraState.tab = "Tots"; loraState.q = ""; rerender();
+  });
+
   // Cerques en viu (sense perdre el focus)
   document.addEventListener("input", (e) => {
     const id = e.target.id;
+    if (id === "loraQ") { loraState.q = e.target.value; $("#nodeTable").innerHTML = nodeTable(); }
     if (id === "sensorQ") { state.sensorQ = e.target.value; $("#sensorTable").innerHTML = sensorTable(filteredSensors(), state.sensorSel); }
     if (id === "alertQ") { state.alertQ = e.target.value; $("#tA").innerHTML = alertTable(DATA.alertesSensors); $("#tB").innerHTML = alertTable(DATA.alertesXarxa); }
     if (id === "logQ") { state.logQ = e.target.value; $("#logTable").innerHTML = logTable(); }
