@@ -164,7 +164,7 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
   const pages = {};
 
   pages.dashboard = () => `
-    <div class="header"><div><h1>Estat dels sensors i connexions</h1><p>Dades rebudes via MQTT/TLS · latència objectiu &lt; 1 min</p></div>
+    <div class="header"><div><h1>Estat dels sensors i connexions</h1><p>Dades rebudes via MQTT/TLS · latència de la dada objectiu &lt; 1 min</p></div>
       <div class="actions"><span class="live">En directe · fa 12 s</span><span class="select">Totes les parcel·les</span><button class="btn primary" data-act="export-sensors">Exportar dades</button></div></div>
     <div class="kpis">
       <a href="#sensors">${kpi("Sensors en línia", "46 / 48", "2 sense dades", "c-warn")}</a>
@@ -217,7 +217,7 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
     <div class="header"><div><h1>Sensors</h1><p>48 nodes desplegats · LoRaWAN i NB-IoT · lectura cada 1–5 min</p></div>
       <div class="actions">${search("Cerca per nom o ID…", "sensorQ")}<button class="btn primary" data-act="register">+ Registrar sensor</button></div></div>
     <div class="kpis">
-      ${kpi("Total sensors", "48", "6 parcel·les i 3 punts d'aigua")}
+      ${kpi("Total sensors", "48", "Explotació 1 · 6 parcel·les i 3 punts d'aigua")}
       ${kpi("En línia", "46", "95,8% de disponibilitat", "c-ok")}
       ${kpi("Amb alerta", "3", "1 crítica · 2 avisos", "c-crit")}
       ${kpi("Bateria baixa", "1", "S-07 al 14%", "c-warn")}
@@ -298,14 +298,14 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
     <div class="header"><div><h1>Connexions</h1><p>Xarxa LoRaWAN de camp, enllaç amb AWS, registre de sensors i còpies de seguretat</p></div>
       <div class="actions"><button class="btn" data-act="backup-now">Fer còpia ara</button><button class="btn primary" data-act="register">+ Registrar sensor</button></div></div>
     <div class="kpis">
-      <div class="kpi"><span class="l">Estat de AWS</span><span class="v">Connectat</span><span class="d">RDS <span class="c-ok">OK</span> | EC2 <span class="c-ok">OK</span></span></div>
+      <div class="kpi"><span class="l">Estat d'AWS</span><span class="v">Connectat</span><span class="d">RDS <span class="c-ok">OK</span> | EC2 <span class="c-ok">OK</span></span></div>
       ${kpi("Gateway LoRaWAN", LORA.gateway.estat, `${DATA.sensors.filter((s) => s.estat !== "off").length + 35} nodes enllaçats · ${LORA.gateway.pla}`, "c-ok")}
-      ${kpi("Latència", "45ms", "Good", "c-ok")}
+      ${kpi("Latència", "45 ms", "Correcta", "c-ok")}
       ${kpi("Darrera còpia", BACKUPS[0].estat === "En curs" ? "En curs…" : "avui 03:00", `Propera: demà ${BK.hora} · xifrada`, BACKUPS[0].estat === "Error" ? "c-crit" : "c-ok")}
     </div>
     <div class="row">
       <div class="card grow">
-        <div class="card-h"><div><h2>Mapa de la xarxa AWS y local</h2><p>Estat de cada element de la xarxa OT, IT, DMZ i AWS</p></div>
+        <div class="card-h"><div><h2>Mapa de la xarxa AWS i local</h2><p>Estat de cada element de la xarxa OT, IT, DMZ i AWS</p></div>
           <div class="legend">${[["Actiu", "#16a34a"], ["Passiu", "#f5c542"], ["Inactiu", "#dc2626"]].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")}</div></div>
         <a class="arch" href="img/mapa-connexions.png" target="_blank" rel="noopener" title="Obrir el mapa de connexions a mida completa"><img src="img/mapa-connexions.png" alt="Mapa de connexions: sensors, antenes, firewalls, servidor local, DMZ amb broker MQTT i AWS, amb l'estat de cada element"></a>
       </div>
@@ -331,7 +331,7 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
     </div>
     <div class="row">
       <div class="card edit">
-        <div class="card-h"><div><h2>Còpies de seguretat</h2><p>Base de dades de sèries temporals i relacional</p></div><span class="pill p-ok">Programada</span></div>
+        <div class="card-h"><div><h2>Còpies de seguretat</h2><p>PostgreSQL (sèries temporals + relacional) · còpia xifrada a servidor extern</p></div><span class="pill p-ok">Programada</span></div>
         <div class="three" style="grid-template-columns:1fr 1fr">
           <div class="field"><label>Freqüència</label><select class="input"><option>Diària</option><option>Cada 12 h</option><option>Setmanal</option></select></div>
           <div class="field"><label>Hora (tasca cron)</label><input class="input" type="time" id="bkHora" value="${BK.hora}"></div>
@@ -466,7 +466,7 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
       ${kpi("Regles actives", `${actives} / ${DATA.regles.length}`, DATA.regles.filter((x) => !x.on).map((x) => x.id).join(", ") + (actives < DATA.regles.length ? " desactivada" : "Totes actives"))}
       ${kpi("Execucions avui", "14", "12 automàtiques · 2 manuals")}
       ${kpi("Índex d'automatització", "92%", "Objectiu KPI: 90%", "c-ok")}
-      ${kpi("Consum d'aigua avui", "38 m³", "−21% respecte la mitjana", "c-ok")}
+      ${kpi("Consum d'aigua avui", "38 m³", "−21% · objectiu KPI −25%", "c-ok")}
     </div>
     <div class="row">
       <div class="card grow" style="gap:12px">
@@ -512,7 +512,7 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
         <div class="viewer">${off ? `<div style="position:absolute;inset:0;display:grid;place-items:center;color:#9ca3af;font-weight:500">Sense senyal · darrera imatge fa 3 h</div>` : scene(!!c.ia, DATA.cameres.indexOf(c))}
           <span class="ts">${c.id}  03/12/2026 15:58:41</span>
           ${c.ia ? `<span class="ia-tag">IA · Possible estrès hídric 82%</span><span class="ia-box"></span>` : ""}
-          <div class="controls"><span>❚❚</span><span class="bar"><i></i></span><span>Directe</span><span title="Pantalla completa" data-act="fullscreen" style="cursor:pointer">⤢</span></div>
+          <div class="controls"><span>❚❚</span><span class="bar"><i></i></span><span>Darrera captura</span><span title="Pantalla completa" data-act="fullscreen" style="cursor:pointer">⤢</span></div>
         </div>
         <b style="font-size:13px;font-weight:600">Captures recents</b>
         <div class="thumbs">${["15:46 · esdeveniment", "12:00 · programada", "06:00 · programada", "ahir 18:00", "ahir 12:00"].map((t, i) => `
@@ -716,6 +716,7 @@ window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
 
   /* API per als mòduls (js/modules/*.js): poden afegir pàgines, accions i hooks */
   Object.assign(AQUA, { pages, state, DATA, render, rerender, toast, download, toCSV, esc, badge, kpi, seg, search, scene, rng,
-    ICON_X, ICON_NET, ESTAT, COLOR, get current() { return current; } });
+    ICON_X, ICON_NET, ESTAT, COLOR });
+  Object.defineProperty(AQUA, "current", { get: () => current, configurable: true });
   window.addEventListener("load", () => render());
 })();

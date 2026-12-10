@@ -1,36 +1,64 @@
 /* AQUA-SMART · panell de login (HU06)
  * Compara PBKDF2(usuari + contrasenya) amb el hash generat pel workflow a partir
- * dels secrets de GitHub. És una barrera de demostració: en una web estàtica els
- * fitxers continuen sent accessibles per URL directa. */
+ * dels secrets de GitHub. És una barrera de demostració: en una web estàtica el
+ * hash és públic i els fitxers continuen sent accessibles per URL directa.
+ * Es carrega al <head> (abans que es pinti la pàgina) perquè el panell no es vegi
+ * ni un instant abans d'iniciar sessió. */
 (() => {
-  const cfg = window.AUTH_CONFIG;
+  const root = document.documentElement;
   const KEY = "aquasmart.session";
   const LOCK = "aquasmart.lock";
+  const NOTICE = "aquasmart.notice";
+  const MAX_TRIES = 5, LOCK_MS = 30000;
+
+  // Sense auth-config.js carregat (undefined) bloquegem; amb null (mode local) l'ometem.
+  if (window.AUTH_CONFIG === null) { console.info("AQUA-SMART: login desactivat (mode local, AUTH_CONFIG = null)."); return; }
+  const cfg = window.AUTH_CONFIG;
+  root.classList.add("locked"); // amaga .app abans del primer pintat
+  const cfgOk = !!(cfg && /^[0-9a-f]{32,}$/i.test(cfg.salt || "") && /^[0-9a-f]{64}$/i.test(cfg.hash || "") && cfg.iterations > 0);
+  const minutes = (cfg && cfg.sessionMinutes > 0) ? cfg.sessionMinutes : 30;
+  const TTL = minutes * 60000;
+
+  // sessionStorage amb alternativa en memòria si el navegador el bloqueja.
+  const mem = {};
   const store = {
-    get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
-    set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* sense emmagatzematge */ } },
-    del(k) { try { sessionStorage.removeItem(k); } catch { /* res */ } }
+    get(k) {
+      try { const v = sessionStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch { /* sense emmagatzematge */ }
+      return k in mem ? mem[k] : null;
+    },
+    set(k, v) { mem[k] = v; try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* només en memòria */ } },
+    del(k) { delete mem[k]; try { sessionStorage.removeItem(k); } catch { /* res */ } }
   };
-  const root = document.documentElement;
+  const onReady = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn, { once: true }) : fn());
 
   function initials(name) {
     const base = name.split("@")[0].replace(/[._-]+/g, " ").trim();
-    const parts = base.split(/\s+/);
-    return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase();
+    const parts = base.split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "?";
   }
   function showUser(user) {
     const me = document.querySelector(".me");
     if (!me) return;
-    me.querySelector(".avatar").textContent = initials(user);
-    me.querySelector("b").textContent = user;
+    const av = me.querySelector(".avatar"), b = me.querySelector("b");
+    if (av) av.textContent = initials(user);
+    if (b) { b.textContent = user; b.title = user; }
   }
 
-  function validSession() {
+  // Sessió vàlida = usuari + caducitat futura + lligada al hash actual.
+  function readSession() {
     const s = store.get(KEY);
-    if (!s || Date.now() > s.exp) { store.del(KEY); return null; }
-    s.exp = Date.now() + cfg.sessionMinutes * 60000; // renova per activitat
-    store.set(KEY, s);
+    if (!cfgOk || !s || typeof s.user !== "string" || typeof s.exp !== "number" || s.h !== cfg.hash.slice(0, 16) || Date.now() > s.exp) return null;
     return s;
+  }
+  function touch() { // renova la caducitat per activitat
+    const s = readSession();
+    if (s) { s.exp = Date.now() + TTL; store.set(KEY, s); }
+    return s;
+  }
+  function logout(notice) {
+    store.del(KEY);
+    if (notice) store.set(NOTICE, notice);
+    location.reload();
   }
 
   async function derive(user, pass) {
@@ -50,14 +78,27 @@
     const me = document.querySelector(".me");
     if (!me || me.querySelector(".logout")) return;
     const b = document.createElement("button");
-    b.className = "logout"; b.title = "Tancar sessió"; b.setAttribute("aria-label", "Tancar sessió");
-    b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>`;
-    b.addEventListener("click", () => { store.del(KEY); location.reload(); });
+    b.type = "button"; b.className = "logout"; b.title = "Tancar sessió"; b.setAttribute("aria-label", "Tancar sessió");
+    b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>`;
+    b.addEventListener("click", () => logout("Has tancat la sessió."));
     me.appendChild(b);
   }
 
+  let watching = false;
+  function startSession(user) {
+    root.classList.remove("locked");
+    onReady(() => { showUser(user); addLogout(); });
+    if (watching) return;
+    watching = true;
+    // Qualsevol activitat renova la sessió; si ja ha caducat, torna al login.
+    ["click", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, () => { if (!touch()) logout("La sessió ha caducat per inactivitat."); }, { capture: true, passive: true }));
+    // Sense activitat: comprovació periòdica i en tornar a la pestanya.
+    const check = () => { if (!readSession()) logout("La sessió ha caducat per inactivitat."); };
+    setInterval(check, 15000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  }
+
   function renderLogin() {
-    root.classList.add("locked");
     const wrap = document.createElement("div");
     wrap.className = "login";
     wrap.innerHTML = `
@@ -70,54 +111,80 @@
         <form class="login-card" id="loginForm" autocomplete="on" novalidate>
           <h1>Inicia sessió</h1>
           <p>Accedeix al panell de control de l'explotació.</p>
-          <div class="field"><label for="lUser">Correu o usuari</label><input class="input" id="lUser" name="username" autocomplete="username" required></div>
+          <div class="field"><label for="lUser">Correu o usuari</label><input class="input" id="lUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
           <div class="field"><label for="lPass">Contrasenya</label>
             <div class="pass"><input class="input" id="lPass" name="password" type="password" autocomplete="current-password" required>
-              <button type="button" id="lShow" aria-label="Mostrar contrasenya">Mostrar</button></div></div>
-          <div class="err" id="lErr" role="alert"></div>
+              <button type="button" id="lShow" aria-controls="lPass" aria-pressed="false">Mostrar</button></div></div>
+          <div class="err" id="lErr" role="alert" aria-live="assertive"></div>
           <button class="btn primary block" id="lBtn" type="submit">Entrar</button>
-          <small class="login-note">La sessió caduca després de ${cfg.sessionMinutes} min d'inactivitat.</small>
+          <small class="login-note">La sessió caduca després de ${minutes} min d'inactivitat.</small>
         </form>
       </div>`;
     document.body.appendChild(wrap);
     const f = wrap.querySelector("#loginForm"), err = wrap.querySelector("#lErr"), btn = wrap.querySelector("#lBtn");
-    const u = wrap.querySelector("#lUser"), p = wrap.querySelector("#lPass");
+    const u = wrap.querySelector("#lUser"), p = wrap.querySelector("#lPass"), show = wrap.querySelector("#lShow");
+    let busy = false, timer = null;
+
+    const notice = store.get(NOTICE);
+    if (notice) { err.textContent = notice; store.del(NOTICE); }
+    if (!cfgOk) { // auth-config.js no s'ha carregat o està malmès: no deixem entrar
+      err.textContent = "No s'ha pogut carregar la configuració d'accés. Contacta amb l'administrador.";
+      [u, p, btn].forEach((el) => { el.disabled = true; });
+      return;
+    }
     u.focus();
-    wrap.querySelector("#lShow").addEventListener("click", (e) => {
-      const show = p.type === "password"; p.type = show ? "text" : "password"; e.target.textContent = show ? "Amagar" : "Mostrar";
+
+    show.addEventListener("click", () => {
+      const visible = p.type === "password";
+      p.type = visible ? "text" : "password";
+      show.textContent = visible ? "Amagar" : "Mostrar";
+      show.setAttribute("aria-pressed", String(visible));
     });
+
+    // Bloqueig temporal després de massa intents (compte enrere visible).
+    function lockedLeft() { const l = store.get(LOCK); return l && l.until > Date.now() ? l.until - Date.now() : 0; }
+    function showLock() {
+      clearInterval(timer);
+      const tick = () => {
+        const left = lockedLeft();
+        if (!left) { clearInterval(timer); btn.disabled = false; btn.textContent = "Entrar"; err.textContent = ""; return; }
+        btn.disabled = true; btn.textContent = "Bloquejat";
+        err.textContent = `Massa intents fallits. Torna-ho a provar d'aquí a ${Math.ceil(left / 1000)} s.`;
+      };
+      tick(); timer = setInterval(tick, 1000);
+    }
+    if (lockedLeft()) showLock();
+
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (busy || lockedLeft()) return;
       err.textContent = "";
-      const lock = store.get(LOCK) || { n: 0, until: 0 };
-      if (Date.now() < lock.until) { err.textContent = `Massa intents. Torna-ho a provar d'aquí a ${Math.ceil((lock.until - Date.now()) / 1000)} s.`; return; }
-      const user = u.value.trim().toLowerCase(), pass = p.value;
+      const user = u.value.trim().normalize("NFC").toLowerCase(), pass = p.value.normalize("NFC");
       if (!user || !pass) { err.textContent = "Introdueix l'usuari i la contrasenya."; return; }
-      btn.disabled = true; btn.textContent = "Comprovant…";
+      if (!window.crypto?.subtle) { err.textContent = "El navegador no pot verificar l'accés (cal obrir la web per HTTPS)."; return; }
+      busy = true; btn.disabled = true; btn.textContent = "Comprovant…";
       let ok = false;
-      try { ok = same(await derive(user, pass), cfg.hash); } catch { err.textContent = "El navegador no permet verificar la sessió (cal HTTPS)."; }
-      btn.disabled = false; btn.textContent = "Entrar";
+      try { ok = same(await derive(user, pass), cfg.hash.toLowerCase()); } catch { ok = false; }
+      busy = false; btn.disabled = false; btn.textContent = "Entrar";
       if (ok) {
         store.del(LOCK);
-        store.set(KEY, { user: u.value.trim(), exp: Date.now() + cfg.sessionMinutes * 60000 });
-        wrap.remove(); root.classList.remove("locked"); showUser(u.value.trim()); addLogout();
-      } else if (!err.textContent) {
-        lock.n++; if (lock.n >= 5) { lock.until = Date.now() + 30000; lock.n = 0; }
-        store.set(LOCK, lock);
-        err.textContent = "Usuari o contrasenya incorrectes."; // missatge genèric (HU06)
-        p.value = ""; p.focus();
+        const shown = u.value.trim();
+        store.set(KEY, { user: shown, exp: Date.now() + TTL, h: cfg.hash.slice(0, 16) });
+        wrap.remove();
+        startSession(shown);
+        return;
       }
+      const lock = store.get(LOCK) || { n: 0, until: 0 };
+      lock.n = (lock.n || 0) + 1;
+      if (lock.n >= MAX_TRIES) { lock.until = Date.now() + LOCK_MS; lock.n = 0; }
+      store.set(LOCK, lock);
+      p.value = "";
+      if (lock.until > Date.now()) { showLock(); }
+      else { err.textContent = "Usuari o contrasenya incorrectes."; p.focus(); } // missatge genèric (HU06)
     });
   }
 
-  if (!cfg) { console.info("AQUA-SMART: login desactivat (mode local, sense AUTH_CONFIG)."); return; }
-  const s = validSession();
-  if (s) {
-    document.addEventListener("DOMContentLoaded", () => { showUser(s.user); addLogout(); });
-    // caducitat per inactivitat
-    ["click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (!validSession()) location.reload(); }));
-  } else {
-    root.classList.add("locked");
-    document.addEventListener("DOMContentLoaded", renderLogin);
-  }
+  const s = touch();
+  if (s) startSession(s.user);
+  else { store.del(KEY); onReady(renderLogin); }
 })();

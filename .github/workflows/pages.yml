@@ -21,6 +21,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Comprovar els secrets del login (HU06)
+        env:
+          AQUA_USER: ${{ secrets.AQUA_USER }}
+          AQUA_PASSWORD: ${{ secrets.AQUA_PASSWORD }}
+        run: |
+          falten=""
+          [ -n "$AQUA_USER" ] || falten="$falten AQUA_USER"
+          [ -n "$AQUA_PASSWORD" ] || falten="$falten AQUA_PASSWORD"
+          if [ -n "$falten" ]; then
+            echo "::error title=Falten secrets del login::No estan definits els secrets:$falten. Afegeix-los al repositori a Settings → Secrets and variables → Actions → New repository secret, amb els noms AQUA_USER (usuari o correu) i AQUA_PASSWORD (mínim 8 caràcters). Després torna a executar aquest workflow."
+            exit 1
+          fi
+          echo "Secrets AQUA_USER i AQUA_PASSWORD presents."
+
       - name: Descarregar el codi
         uses: actions/checkout@v4
 
@@ -33,7 +47,9 @@ jobs:
         env:
           AQUA_USER: ${{ secrets.AQUA_USER }}
           AQUA_PASSWORD: ${{ secrets.AQUA_PASSWORD }}
-        run: python3 .github/scripts/auth_config.py > site/js/auth-config.js
+        run: |
+          python3 .github/scripts/auth_config.py site/js/auth-config.js
+          grep -q '"hash"' site/js/auth-config.js || { echo "::error title=Login no generat::site/js/auth-config.js no conté el hash."; exit 1; }
 
       - name: Pujar la web (carpeta site/)
         uses: actions/upload-pages-artifact@v3

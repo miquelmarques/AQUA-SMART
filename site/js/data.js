@@ -1,4 +1,4 @@
-/* Dades de mostra del prototip (tal com apareixen al Figma) */
+/* Dades de mostra del prototip AQUA-SMART (HydroSense IoT), alineades amb AC1 i AC2 */
 const DATA = {
   sensors: [
     { id: "S-01", nom: "Humitat del sòl (30 cm)", tipus: "Sòl", ubi: "Parcel·la 1", valor: "32", unitat: "%", bat: 87, senyal: "−88 dBm", lectura: "fa 2 min", estat: "ok", com: "LoRaWAN", antena: "Antena_01", model: "Sonda capacitiva SM-150", x: 78, y: 70 },
@@ -30,22 +30,22 @@ const DATA = {
   connexions: [
     { grup: "CAMP (OT)" },
     { nom: "Antena_01", tec: "LoRaWAN · 868 MHz · 24 nodes", lat: "12 ms", sub: "Uptime 99,9%", estat: "ok" },
-    { nom: "Antena_02", tec: "LoRaWAN · 868 MHz · 24 nodes", lat: "15 ms", sub: "Uptime 99,7%", estat: "ok" },
+    { nom: "Antena_02", tec: "LoRaWAN · 868 MHz · 23 nodes", lat: "15 ms", sub: "Uptime 99,7%", estat: "ok" },
     { nom: "Gateway principal", tec: "Passarel·la IoT · LoRa → IP/MQTT", lat: "4 ms", sub: "Uptime 99,9%", estat: "ok" },
     { nom: "Gateway passiu", tec: "Redundància · en espera", lat: "—", sub: "Llest per failover", estat: "sb" },
     { grup: "XARXA IT / DMZ" },
     { nom: "Firewall IT/OT", tec: "Segmentació OT ↔ IT", lat: "1 ms", sub: "0 bloquejos (24h)", estat: "ok" },
     { nom: "Broker MQTT", tec: "DMZ · MQTT sobre TLS 1.3", lat: "8 ms", sub: "1.240 msg/min", estat: "ok" },
     { grup: "NÚVOL (AWS)" },
-    { nom: "Túnel VPN site-to-site", tec: "IPsec · Customer GW ↔ VGW", lat: "180 ms", sub: "Llindar 100 ms", estat: "warn" },
-    { nom: "API Gateway + ALB", tec: "HTTPS · WAF actiu", lat: "42 ms", sub: "Uptime 100%", estat: "ok" },
-    { nom: "Amazon RDS (PostgreSQL)", tec: "Subxarxa privada", lat: "6 ms", sub: "Còpia fa 3 h", estat: "ok" }
+    { nom: "Túnel VPN site-to-site", tec: "IPsec · Customer GW ↔ VGW · 2 túnels (actiu + reserva)", lat: "180 ms", sub: "Llindar 100 ms", estat: "warn" },
+    { nom: "API Gateway + ALB", tec: "HTTPS · WAF actiu · 2 servidors EC2", lat: "42 ms", sub: "Uptime 100%", estat: "ok" },
+    { nom: "Amazon RDS (PostgreSQL)", tec: "Subxarxa privada · sèries temporals + relacional", lat: "6 ms", sub: "Snapshot automàtic RDS OK", estat: "ok" }
   ],
 
   recents: [
     { t: "Turbidesa alta a la Bassa 2", temps: "fa 4 min", d: "12,4 NTU (llindar 10). Electrovàlvula EV-03 tancada automàticament.", s: "crit" },
     { t: "Latència elevada al túnel VPN AWS", temps: "fa 9 min", d: "180 ms de mitjana els últims 15 min. Dades en buffer al gateway.", s: "warn" },
-    { t: "Bateria baixa · Conductivitat elèctrica", temps: "fa 1 h", d: "Node N-12 al 14%. Revisar placa solar.", s: "warn" },
+    { t: "Bateria baixa · Conductivitat elèctrica", temps: "fa 1 h", d: "Node S-07 al 14%. Revisar placa solar.", s: "warn" },
     { t: "Sense dades · Temperatura aigua (Pou 1)", temps: "fa 25 min", d: "Darrera lectura fa 25 min via NB-IoT.", s: "off" }
   ],
 
@@ -68,7 +68,7 @@ const DATA = {
 
   dispositius: [
     { grup: "CAMP (OT)", items: [["Tots els sensors (48)", 1920], ["Antena_01", 112], ["Antena_02", 98, true], ["Gateway principal", 236, true], ["Gateway passiu", 14], ["Càmeres (6)", 48], ["Electrovàlvules (4)", 86]] },
-    { grup: "XARXA IT / DMZ", items: [["Firewall IT/OT", 64], ["Edge computing", 31], ["Broker MQTT", 152]] },
+    { grup: "XARXA IT / DMZ", items: [["Firewall IT/OT", 64], ["Edge computing Platform", 31], ["Broker MQTT", 152]] },
     { grup: "NÚVOL (AWS)", items: [["Túnel VPN", 22], ["API Gateway", 75], ["Amazon RDS", 18], ["Amazon S3", 9]] },
     { grup: "USUARIS", items: [["Accessos i accions", 41]] }
   ],
@@ -108,16 +108,16 @@ const DATA = {
     { id: "EV-01", tipus: "Electrovàlvula · Parcel·la 1", pill: ["Tancada", "p-off"], m: "Última obertura fa 4 h (20 min)", btn: "Obrir manualment" },
     { id: "EV-02", tipus: "Electrovàlvula · Parcel·la 4", pill: ["Oberta", "p-ok"], m: "Reg en curs · 9 min restants · 3,2 m³/h", btn: "Tancar" },
     { id: "EV-03", tipus: "Electrovàlvula · Bassa 2", pill: ["Bloquejada per R-02", "p-crit"], m: "Tancada automàticament fa 4 min", btn: "Forçar obertura", alarm: true },
-    { id: "B-1", tipus: "Bomba principal · Pou 1", pill: ["En marxa · 70%", "p-blue"], m: "4,1 bar · 2,3 kW · 6,8 m³/h", btn: "Aturar" }
+    { id: "B-1", tipus: "Bomba amb regulador de cabal · Pou 1", pill: ["En marxa · 70%", "p-blue"], m: "4,1 bar · 2,3 kW · 6,8 m³/h", btn: "Aturar" }
   ],
 
   cameres: [
     { id: "CAM-01", lloc: "Parcel·la 1", sub: "fa 12 min", estat: "ok" },
-    { id: "CAM-02", lloc: "Parcel·la 2", sub: "En directe", estat: "ok", ia: true },
+    { id: "CAM-02", lloc: "Parcel·la 2", sub: "Captura per esdeveniment (IA) · fa 5 min", estat: "ok", ia: true },
     { id: "CAM-03", lloc: "Parcel·la 3", sub: "Sense connexió fa 3 h", estat: "off" },
     { id: "CAM-04", lloc: "Bassa 2", sub: "fa 12 min", estat: "ok" },
     { id: "CAM-05", lloc: "Pou 1 i bomba B-1", sub: "fa 12 min", estat: "ok" },
-    { id: "CAM-06", lloc: "Accés principal", sub: "fa 12 min", estat: "ok" }
+    { id: "CAM-06", lloc: "Parcel·la 5", sub: "fa 12 min", estat: "ok" }
   ],
 
   usuaris: [
@@ -137,9 +137,9 @@ const DATA = {
     ["Veure càmeres", 1, 1, 1, 1],
     ["Reconèixer alertes", 1, 1, 1, 0],
     ["Actuació manual de vàlvules", 1, 1, 1, 0],
-    ["Registrar i editar sensors", 1, 1, 0, 0],
-    ["Configurar regles de reg", 1, 1, 0, 0],
-    ["Configurar xarxa i còpies", 1, 1, 0, 0],
+    ["Registrar i editar sensors", 1, 0, 0, 0],
+    ["Configurar regles de reg", 1, 0, 0, 0],
+    ["Configurar xarxa i còpies", 1, 0, 0, 0],
     ["Exportar dades", 1, 1, 0, 1],
     ["Gestionar usuaris i rols", 1, 0, 0, 0]
   ]

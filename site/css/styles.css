@@ -379,6 +379,9 @@ html.locked body { overflow: hidden; }
 .logout:hover { background: rgba(255,255,255,.08); color: #fff; }
 .me b { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) { .login { grid-template-columns: 1fr; } .login-side { display: none; } }
+.login-main { min-width: 0; grid-template-columns: minmax(0, 380px); justify-content: center; }
+@media (max-width: 900px) { .login { grid-template-columns: minmax(0, 1fr); } }
+.login-card input.input { font-family: inherit; }
 
 /* ---------- Salut del sistema (HU04) ---------- */
 .health { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
