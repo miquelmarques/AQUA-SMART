@@ -249,7 +249,7 @@
       <div class="card grow">
         <div class="card-h"><div><h2>Mapa de la xarxa AWS y local</h2><p>Fes clic en un sensor per veure'n el detall</p></div>
           <div class="legend">${[["OK", "#16a34a"], ["Avís", "#d97706"], ["Crític", "#dc2626"], ["Offline", "#94a3b8"], ["Antena", "#0b2a24"], ["Gateway", "#0e7c66"]].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")}</div></div>
-        <a class="arch" href="img/arquitectura.png" target="_blank" rel="noopener" title="Obrir el mapa d'arquitectura a mida completa"><img src="img/arquitectura.png" alt="Mapa d'arquitectura: xarxa OT, xarxa IT, DMZ i AWS connectats per VPN"></a>
+        <a class="arch" href="img/mapa-connexions.png" target="_blank" rel="noopener" title="Obrir el mapa de connexions a mida completa"><img src="img/mapa-connexions.png" alt="Mapa de connexions: sensors, antenes, firewalls, servidor local, DMZ amb broker MQTT i AWS, amb l'estat de cada element"></a>
       </div>
       <div class="card detail">${sensorDetail(s, "Estat de la xarxa", false).replace(badge("crit"), `<span class="badge good">Good</span>`)}</div>
     </div>

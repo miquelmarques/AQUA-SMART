@@ -11,7 +11,7 @@ Reprodueix en HTML, CSS i JavaScript les 8 pantalles del prototip de Figma *AQUA
 |---|---|---|
 | Dashboard | KPIs, recorregut de les dades, targetes de sensors, connexions i alertes recents | HU07 |
 | Sensors | Mapa de la xarxa, detall del sensor i taula filtrable | HU01, HU07 |
-| Connexions | Estat d'AWS, servidor central, latència i mapa d'arquitectura | HU02, HU04 |
+| Connexions | Estat d'AWS, servidor central, latència i mapa de connexions | HU02, HU04 |
 | Alertes | Alertes de sensors i de xarxa, filtres i reconeixement | HU04, HU12 |
 | Històric | Logs filtrables per dispositiu i nivell, exportació CSV/JSON | HU04, HU08 |
 | Regles de reg | Regles SI/LLAVORS, editor i control manual dels actuadors | HU09, HU13 |
@@ -39,7 +39,7 @@ site/
 ├── css/styles.css    # Estils (colors i mides del Figma)
 ├── js/data.js        # Dades de mostra
 ├── js/app.js         # Pantalles, router i interaccions
-└── img/arquitectura.png
+└── img/mapa-connexions.png
 .github/workflows/pages.yml   # Desplegament automàtic a GitHub Pages
 ```
 
