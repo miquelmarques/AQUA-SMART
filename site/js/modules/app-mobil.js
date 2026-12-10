@@ -1,0 +1,1 @@
+/* Mòdul app-mobil: pendent */

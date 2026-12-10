@@ -1,4 +1,5 @@
 /* AQUA-SMART · lògica del prototip (vanilla JS, sense dependències) */
+window.AQUA = window.AQUA || { actions: {}, afterRender: [], modules: [] };
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -572,11 +573,10 @@
 
   /* ================= ROUTER ================= */
   const content = $("#content");
-  const ROUTES = Object.keys(pages);
   let current = "";
   function render(keepScroll = false) {
     const route = (location.hash.slice(1) || "dashboard").split("?")[0];
-    const name = ROUTES.includes(route) ? route : "dashboard";
+    const name = pages[route] ? route : "dashboard";
     const y = window.scrollY;
     content.innerHTML = `<button class="menu-btn" id="menuBtn" aria-label="Menú">☰</button><section class="page active" data-page="${name}">${pages[name]()}</section>`;
     $$("#nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + name));
@@ -588,6 +588,7 @@
     current = name;
     document.title = `AQUA-SMART · ${$("h1")?.textContent || "Dashboard"}`;
     $("#sidebar").classList.remove("open");
+    AQUA.afterRender.forEach((fn) => { try { fn(name); } catch (err) { console.error(err); } });
   }
   window.addEventListener("hashchange", () => render());
 
@@ -674,7 +675,7 @@
       "invite": () => toast("Formulari per convidar usuaris (pendent de dissenyar al Figma)"),
       "edit-roles": () => toast("Editor de rols (pendent de dissenyar al Figma)")
     };
-    actions[act]?.();
+    (actions[act] || AQUA.actions[act])?.();
   });
 
   function confirmInline(btn, msg) {
@@ -713,5 +714,8 @@
     if (id === "devQ") { const q = e.target.value.toLowerCase(); $$("#devList .opt").forEach((o) => { o.style.display = o.dataset.dev.toLowerCase().includes(q) ? "" : "none"; }); }
   });
 
-  render();
+  /* API per als mòduls (js/modules/*.js): poden afegir pàgines, accions i hooks */
+  Object.assign(AQUA, { pages, state, DATA, render, rerender, toast, download, toCSV, esc, badge, kpi, seg, search, scene, rng,
+    ICON_X, ICON_NET, ESTAT, COLOR, get current() { return current; } });
+  window.addEventListener("load", () => render());
 })();

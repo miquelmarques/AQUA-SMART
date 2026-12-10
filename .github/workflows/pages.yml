@@ -29,6 +29,12 @@ jobs:
         with:
           enablement: true
 
+      - name: Generar el login a partir dels secrets
+        env:
+          AQUA_USER: ${{ secrets.AQUA_USER }}
+          AQUA_PASSWORD: ${{ secrets.AQUA_PASSWORD }}
+        run: python3 .github/scripts/auth_config.py > site/js/auth-config.js
+
       - name: Pujar la web (carpeta site/)
         uses: actions/upload-pages-artifact@v3
         with:
